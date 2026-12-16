@@ -24,7 +24,7 @@ function matches(f) {
 	return hay.includes(query.toLowerCase());
 }
 
-function row(f) {
+export function row(f) {
 	const machine = [f.machineType, f.machineNumber].filter(Boolean).join(' · ');
 	return `
 	<a class="card card--tap" href="#/flight?id=${encodeURIComponent(f.id)}" style="padding:12px 16px;display:block;text-decoration:none;color:inherit">

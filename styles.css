@@ -218,6 +218,7 @@ body.is-subpage .app {
 	gap: 4px;
 }
 .bar__fill {
+	display: block;
 	width: 100%;
 	min-height: 2px;
 	background: var(--accent);
@@ -449,4 +450,38 @@ body.is-subpage .app {
 .iconbtn,
 button.chip {
 	min-height: 44px;
+}
+
+/* ---- Bilans: tappable bars / rows, selection, focus tile ---- */
+button.bar {
+	appearance: none;
+	border: 0;
+	background: none;
+	padding: 0;
+	color: inherit;
+	font: inherit;
+	cursor: pointer;
+}
+button.bar[aria-pressed='true'] .bar__fill {
+	background: var(--warn);
+}
+.linkbtn {
+	appearance: none;
+	border: 0;
+	background: none;
+	padding: 6px 0;
+	color: var(--accent);
+	font: inherit;
+	font-weight: 600;
+	cursor: pointer;
+}
+.linkbtn[aria-pressed='true'] {
+	color: var(--warn);
+}
+.stat--focus {
+	border-color: var(--accent);
+	margin-bottom: var(--gap);
+}
+.recap {
+	border-color: var(--warn);
 }

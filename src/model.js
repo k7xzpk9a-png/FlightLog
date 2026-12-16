@@ -169,14 +169,17 @@ export function computeMonthly(flights, months = 12, today = new Date()) {
  *   annee    → 12 bars, Jan→Dec of the current year
  *   12dm     → rolling last 12 months (oldest→newest)
  *   carriere → one bar per calendar year, first→last flight
- * Each bar: { label (full, for tooltip), tick (short axis label), hours }.
+ * Each bar: { key (ISO date prefix: YYYY-MM-DD | YYYY-MM | YYYY), label (full,
+ * for tooltip), tick (short axis label), hours }. `field` = 'total' (Jour+Nuit)
+ * or an HOUR_FIELDS key: the bar height then sums that category.
  */
-export function computeTrend(flights, period, today = new Date()) {
+export function computeTrend(flights, period, today = new Date(), field = 'total') {
+	const value = (f) => (field === 'total' ? flightTotalHours(f) : num(f[field]));
 	const fill = (out, idx, sliceFn) => {
 		for (const f of flights) {
 			const i = idx.get(sliceFn(f.date || ''));
 			if (i != null) {
-				out[i].hours += flightTotalHours(f);
+				out[i].hours += value(f);
 				out[i].hoursDay += num(f.hoursDay);
 				out[i].hoursNight += num(f.hoursNight);
 			}
@@ -192,7 +195,7 @@ export function computeTrend(flights, period, today = new Date()) {
 		const out = [];
 		for (let d = 1; d <= days; d++) {
 			// Label only every 5th day (+ the 1st) to avoid crowding ~30 bars.
-			out.push({ label: `${d}`, tick: d === 1 || d % 5 === 0 ? `${d}` : '', hours: 0, hoursDay: 0, hoursNight: 0 });
+			out.push({ key: `${prefix}-${String(d).padStart(2, '0')}`, label: `${d}`, tick: d === 1 || d % 5 === 0 ? `${d}` : '', hours: 0, hoursDay: 0, hoursNight: 0 });
 		}
 		const idx = new Map(out.map((o, i) => [String(i + 1).padStart(2, '0'), i]));
 		return fill(out, idx, (date) => (date.startsWith(prefix) ? date.slice(8, 10) : ''));
@@ -203,9 +206,9 @@ export function computeTrend(flights, period, today = new Date()) {
 		const out = [];
 		for (let m = 0; m < 12; m++) {
 			const label = new Date(y, m, 1).toLocaleDateString('fr-FR', { month: 'short' });
-			out.push({ label, tick: label[0], hours: 0, hoursDay: 0, hoursNight: 0 });
+			out.push({ key: `${y}-${String(m + 1).padStart(2, '0')}`, label, tick: label[0], hours: 0, hoursDay: 0, hoursNight: 0 });
 		}
-		const idx = new Map(out.map((o, i) => [`${y}-${String(i + 1).padStart(2, '0')}`, i]));
+		const idx = new Map(out.map((o, i) => [o.key, i]));
 		return fill(out, idx, (date) => date.slice(0, 7));
 	}
 
@@ -216,7 +219,7 @@ export function computeTrend(flights, period, today = new Date()) {
 		const max = Math.max(...years);
 		const out = [];
 		for (let yr = min; yr <= max; yr++)
-			out.push({ label: `${yr}`, tick: `'${String(yr).slice(2)}`, hours: 0, hoursDay: 0, hoursNight: 0 });
+			out.push({ key: `${yr}`, label: `${yr}`, tick: `'${String(yr).slice(2)}`, hours: 0, hoursDay: 0, hoursNight: 0 });
 		const idx = new Map(out.map((o, i) => [String(min + i), i]));
 		return fill(out, idx, (date) => date.slice(0, 4));
 	}
@@ -230,7 +233,7 @@ export function computeTrend(flights, period, today = new Date()) {
 	}
 	const idx = new Map(out.map((o, i) => [o.ym, i]));
 	fill(out, idx, (date) => (date || '').slice(0, 7));
-	return out.map((o) => ({ label: o.label, tick: o.label[0], hours: o.hours, hoursDay: o.hoursDay, hoursNight: o.hoursNight }));
+	return out.map((o) => ({ key: o.ym, label: o.label, tick: o.label[0], hours: o.hours, hoursDay: o.hoursDay, hoursNight: o.hoursNight }));
 }
 
 /** Filter flights by period key: 'mois' | 'annee' | '12dm' | 'carriere'. */
