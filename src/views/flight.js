@@ -18,7 +18,7 @@ function rowLine(label, val) {
 
 export function render() {
 	const f = getFlights().find((x) => x.id === currentId());
-	const back = `<a class="iconbtn" href="#/logbook" aria-label="Retour">‹</a>`;
+	const back = `<a class="iconbtn iconbtn--back" href="#/logbook">Carnet</a>`;
 
 	if (!f) {
 		return `
@@ -60,7 +60,7 @@ export function render() {
 		${events.length ? `<p class="section-label">Activités</p><div class="chips">${events.join('')}</div>` : ''}
 		${f.notes ? `<p class="section-label">Remarques</p><div class="card">${esc(f.notes)}</div>` : ''}
 
-		<button class="btn btn--block" id="del-btn" type="button" style="color:var(--bad)">Supprimer ce vol</button>
+		<button class="btn btn--block btn--danger" id="del-btn" type="button">Supprimer ce vol</button>
 	</section>`;
 }
 

@@ -31,7 +31,7 @@ export function render() {
 	const todayIso = localIso();
 	return `
 	<header class="topbar">
-		<a class="iconbtn" href="#/" aria-label="Annuler">‹</a>
+		<a class="iconbtn iconbtn--back" href="#/">Annuler</a>
 		<span class="topbar__title">${editing ? 'Modifier le vol' : 'Nouveau vol'}</span>
 		<span class="topbar__spacer"></span>
 		<button class="btn btn--primary" id="save-btn" type="button">Enregistrer</button>

@@ -1,29 +1,60 @@
-/* Carnet de vol — phone-first dark theme. Plain CSS, no preprocessor. */
+/* Carnet de vol — iOS 17/18 look (UIKit system colours, inset grouped lists).
+   Light + dark follow the system. Plain CSS, no preprocessor.
+   Values: Apple HIG + UIKit dynamic colours (see specs/003-style-ios/research.md). */
 
 :root {
-	--bg: #0f172a; /* slate-900 */
-	--surface: #1e293b; /* slate-800 */
-	--surface-2: #334155; /* slate-700 */
-	--border: #334155;
-	--text: #e2e8f0; /* slate-200 */
-	--muted: #94a3b8; /* slate-400 */
-	--accent: #38bdf8; /* sky-400 */
-	--accent-ink: #082f49; /* sky-950 */
-	--good: #34d399; /* emerald-400 */
-	--warn: #fbbf24; /* amber-400 */
-	--bad: #f87171; /* red-400 */
+	--bg: #f2f2f7; /* systemGroupedBackground */
+	--surface: #ffffff; /* secondarySystemGroupedBackground (cells) */
+	--surface-2: #f2f2f7; /* tertiarySystemGroupedBackground */
+	--press: #d1d1d6; /* systemGray4: row highlight while pressed */
+	--border: rgba(60, 60, 67, 0.29); /* separator */
+	--text: #000000; /* label */
+	--muted: rgba(60, 60, 67, 0.6); /* secondaryLabel */
+	--faint: rgba(60, 60, 67, 0.3); /* tertiaryLabel (chevrons) */
+	--fill: rgba(118, 118, 128, 0.12); /* tertiarySystemFill */
+	--thumb: #ffffff; /* segmented control thumb */
+	--accent: #007aff; /* systemBlue */
+	--accent-ink: #ffffff;
+	--good: #34c759; /* systemGreen */
+	--warn: #ff9500; /* systemOrange */
+	--bad: #ff3b30; /* systemRed */
+	--night: #5856d6; /* systemIndigo */
+	--bar-material: rgba(249, 249, 249, 0.8);
 
-	--tabbar-h: 60px;
+	--tabbar-h: 49px;
 	--safe-top: env(safe-area-inset-top, 0px);
 	--safe-bottom: env(safe-area-inset-bottom, 0px);
 
-	--radius: 14px;
+	--radius: 10px;
 	--gap: 12px;
-	color-scheme: dark;
+	--hairline: 0.5px;
+	color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+	:root {
+		--bg: #000000;
+		--surface: #1c1c1e;
+		--surface-2: #2c2c2e;
+		--press: #3a3a3c;
+		--border: rgba(84, 84, 88, 0.6);
+		--text: #ffffff;
+		--muted: rgba(235, 235, 245, 0.6);
+		--faint: rgba(235, 235, 245, 0.3);
+		--fill: rgba(118, 118, 128, 0.24);
+		--thumb: #636366;
+		--accent: #0a84ff;
+		--good: #30d158;
+		--warn: #ff9f0a;
+		--bad: #ff453a;
+		--night: #5e5ce6;
+		--bar-material: rgba(22, 22, 22, 0.8);
+	}
 }
 
 * {
 	box-sizing: border-box;
+	-webkit-tap-highlight-color: transparent;
 }
 
 html,
@@ -35,17 +66,33 @@ body {
 body {
 	background: var(--bg);
 	color: var(--text);
-	font-family:
-		-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif,
-		'Apple Color Emoji', 'Segoe UI Emoji';
+	font-family: -apple-system, BlinkMacSystemFont, system-ui, 'SF Pro Text', 'Helvetica Neue', 'Segoe UI', Roboto,
+		sans-serif;
+	font-size: 17px;
+	line-height: 22px;
+	letter-spacing: -0.01em;
 	-webkit-font-smoothing: antialiased;
+	-webkit-text-size-adjust: 100%;
 	overscroll-behavior-y: none;
+}
+
+/* Keyboard focus stays visible; no ring after a tap. */
+:focus:not(:focus-visible) {
+	outline: none;
+}
+:focus-visible {
+	outline: 2px solid var(--accent);
+	outline-offset: 2px;
+}
+
+a {
+	color: var(--accent);
 }
 
 /* ---- App scroll region (sits above the fixed tab bar) ---- */
 .app {
 	min-height: 100dvh;
-	padding-bottom: calc(var(--tabbar-h) + var(--safe-bottom) + 8px);
+	padding-bottom: calc(var(--tabbar-h) + var(--safe-bottom) + 16px);
 }
 
 /* Sub-pages (e.g. the add form) take the full screen: hide the tab bar. */
@@ -53,11 +100,11 @@ body.is-subpage .tabbar {
 	display: none;
 }
 body.is-subpage .app {
-	padding-bottom: calc(var(--safe-bottom) + 8px);
+	padding-bottom: calc(var(--safe-bottom) + 16px);
 }
 
 .view {
-	padding: calc(var(--safe-top) + 16px) 16px 16px;
+	padding: calc(var(--safe-top) + 12px) 16px 16px;
 	max-width: 640px;
 	margin: 0 auto;
 	display: flex;
@@ -65,7 +112,7 @@ body.is-subpage .app {
 	gap: var(--gap);
 }
 
-/* ---- Headers ---- */
+/* ---- Headers: Large Title + Subheadline, Footnote section headers ---- */
 .view__head {
 	display: flex;
 	align-items: baseline;
@@ -73,38 +120,82 @@ body.is-subpage .app {
 	gap: 8px;
 }
 .view__title {
-	font-size: 1.6rem;
+	font-size: 34px;
+	line-height: 41px;
 	font-weight: 700;
-	letter-spacing: -0.01em;
+	letter-spacing: 0.01em;
 	margin: 0;
 }
 .view__subtitle {
 	color: var(--muted);
-	font-size: 0.9rem;
+	font-size: 15px;
+	line-height: 20px;
 	margin: 2px 0 0;
 }
 .section-label {
 	color: var(--muted);
-	font-size: 0.78rem;
-	font-weight: 600;
+	font-size: 13px;
+	line-height: 18px;
+	font-weight: 400;
 	text-transform: uppercase;
-	letter-spacing: 0.06em;
-	margin: 8px 2px 0;
+	letter-spacing: 0;
+	margin: 16px 16px -4px;
 }
 
-/* ---- Cards ---- */
+/* ---- Cards = inset grouped list cells ---- */
 .card {
 	background: var(--surface);
-	border: 1px solid var(--border);
 	border-radius: var(--radius);
-	padding: 16px;
+	padding: 11px 16px;
+}
+/* Consecutive cells merge into one rounded group with an inset hairline. */
+.card:has(+ .card) {
+	border-bottom-left-radius: 0;
+	border-bottom-right-radius: 0;
+}
+.card + .card {
+	position: relative;
+	margin-top: calc(-1 * var(--gap));
+	border-top-left-radius: 0;
+	border-top-right-radius: 0;
+}
+.card + .card::before {
+	content: '';
+	position: absolute;
+	top: 0;
+	left: 16px;
+	right: 0;
+	border-top: var(--hairline) solid var(--border);
 }
 .card--tap {
+	position: relative;
+	padding-right: 36px !important;
 	cursor: pointer;
-	transition: background 0.15s;
+	user-select: none;
+	-webkit-user-select: none;
+	-webkit-touch-callout: none;
+	transition: background-color 0.3s ease-out;
+}
+/* Disclosure chevron. */
+.card--tap::after {
+	content: '';
+	position: absolute;
+	right: 18px;
+	top: 50%;
+	width: 8px;
+	height: 8px;
+	border-top: 2px solid var(--faint);
+	border-right: 2px solid var(--faint);
+	transform: translateY(-50%) rotate(45deg);
 }
 .card--tap:active {
-	background: var(--surface-2);
+	background: var(--press);
+	transition: none;
+}
+
+details.card > summary {
+	cursor: pointer;
+	min-height: 22px;
 }
 
 .empty {
@@ -117,7 +208,7 @@ body.is-subpage .app {
 	opacity: 0.6;
 }
 
-/* ---- Stat grid ---- */
+/* ---- Stat grid (Health-style tiles) ---- */
 .stat-grid {
 	display: grid;
 	grid-template-columns: repeat(2, 1fr);
@@ -125,22 +216,24 @@ body.is-subpage .app {
 }
 .stat {
 	background: var(--surface);
-	border: 1px solid var(--border);
 	border-radius: var(--radius);
-	padding: 14px;
+	padding: 12px 16px;
 }
 .stat__value {
-	font-size: 1.5rem;
+	font-family: ui-rounded, -apple-system, system-ui, sans-serif;
+	font-size: 26px;
+	line-height: 32px;
 	font-weight: 700;
 	font-variant-numeric: tabular-nums;
 }
 .stat__label {
 	color: var(--muted);
-	font-size: 0.8rem;
+	font-size: 13px;
+	line-height: 18px;
 	margin-top: 2px;
 }
 
-/* ---- Currency / échéance chips ---- */
+/* ---- Chips (capsules) ---- */
 .chips {
 	display: flex;
 	flex-wrap: wrap;
@@ -150,17 +243,37 @@ body.is-subpage .app {
 	display: inline-flex;
 	align-items: center;
 	gap: 6px;
-	background: var(--surface);
-	border: 1px solid var(--border);
+	background: var(--fill);
+	color: var(--text);
+	border: 0;
 	border-radius: 999px;
 	padding: 6px 12px;
-	font-size: 0.85rem;
+	font: inherit;
+	font-size: 15px;
+	line-height: 20px;
+	font-variant-numeric: tabular-nums;
+}
+button.chip {
+	cursor: pointer;
+	user-select: none;
+	-webkit-user-select: none;
+}
+button.chip:active {
+	opacity: 0.6;
+}
+/* Toggle capsule on = tinted accent. */
+button.chip[aria-pressed='true'] {
+	background: color-mix(in srgb, var(--accent) 15%, transparent);
+	color: var(--accent);
+	font-weight: 600;
 }
 .dot {
 	width: 8px;
 	height: 8px;
 	border-radius: 999px;
-	background: var(--muted);
+	background: var(--faint);
+	display: inline-block;
+	flex: none;
 }
 .dot--good {
 	background: var(--good);
@@ -175,26 +288,32 @@ body.is-subpage .app {
 /* ---- Segmented control ---- */
 .segmented {
 	display: flex;
-	background: var(--surface);
-	border: 1px solid var(--border);
-	border-radius: 999px;
-	padding: 4px;
-	gap: 4px;
+	background: var(--fill);
+	border-radius: 9px;
+	padding: 2px;
+	gap: 0;
 }
 .segmented button {
 	flex: 1;
 	border: 0;
 	background: transparent;
-	color: var(--muted);
-	padding: 8px 4px;
-	border-radius: 999px;
-	font-size: 0.85rem;
-	font-weight: 600;
+	color: var(--text);
+	padding: 4px;
+	border-radius: 7px;
+	font: inherit;
+	font-size: 13px;
+	font-weight: 500;
 	cursor: pointer;
+	user-select: none;
+	-webkit-user-select: none;
+	transition: background-color 0.25s ease-in-out;
 }
 .segmented button[aria-selected='true'] {
-	background: var(--accent);
-	color: var(--accent-ink);
+	background: var(--thumb);
+	font-weight: 600;
+	box-shadow:
+		0 3px 8px rgba(0, 0, 0, 0.12),
+		0 3px 1px rgba(0, 0, 0, 0.04);
 }
 
 /* ---- Mini bar chart (Bilans trend) ---- */
@@ -202,10 +321,9 @@ body.is-subpage .app {
 	display: flex;
 	align-items: flex-end;
 	gap: 4px;
-	height: 96px;
-	padding: 8px 4px 0;
+	height: 120px;
+	padding: 12px 8px 4px;
 	background: var(--surface);
-	border: 1px solid var(--border);
 	border-radius: var(--radius);
 }
 .bar {
@@ -216,36 +334,40 @@ body.is-subpage .app {
 	justify-content: flex-end;
 	height: 100%;
 	gap: 4px;
+	min-width: 0;
 }
 .bar__fill {
 	display: block;
 	width: 100%;
 	min-height: 2px;
 	background: var(--accent);
-	border-radius: 3px 3px 0 0;
+	border-radius: 4px 4px 1px 1px;
 }
 .bar__lbl {
-	font-size: 0.6rem;
+	font-size: 11px;
+	line-height: 13px;
 	color: var(--muted);
 }
 .bar__split {
 	display: flex;
 	flex-direction: column;
 	align-items: center;
-	line-height: 1.1;
-	font-size: 0.55rem;
+	line-height: 1.15;
+	font-size: 9px;
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
 }
 .bar__day {
-	color: #fff;
+	color: var(--text);
 }
 .bar__night {
-	color: #e5484d;
+	color: var(--night);
 }
 
-/* ---- Horizontal meter (per-machine) ---- */
+/* ---- Horizontal meter ---- */
 .meter {
 	height: 6px;
-	background: var(--surface-2);
+	background: var(--fill);
 	border-radius: 999px;
 	overflow: hidden;
 }
@@ -255,28 +377,44 @@ body.is-subpage .app {
 	border-radius: 999px;
 }
 
-/* ---- Buttons ---- */
+/* ---- Buttons: tinted (default), filled (primary), plain (in bars) ---- */
 .btn {
 	appearance: none;
-	border: 1px solid var(--border);
-	background: var(--surface);
-	color: var(--text);
+	border: 0;
+	background: color-mix(in srgb, var(--accent) 15%, transparent);
+	color: var(--accent);
 	border-radius: 12px;
-	padding: 12px 16px;
-	font-size: 0.95rem;
+	padding: 14px 16px;
+	font: inherit;
+	font-size: 17px;
 	font-weight: 600;
 	cursor: pointer;
+	text-decoration: none;
+	text-align: center;
+	user-select: none;
+	-webkit-user-select: none;
+	transition: opacity 0.2s ease-out;
+}
+.btn:active {
+	opacity: 0.6;
+	transition: none;
 }
 .btn--primary {
 	background: var(--accent);
 	color: var(--accent-ink);
-	border-color: transparent;
+}
+.btn--primary:active {
+	opacity: 0.8;
 }
 .btn--block {
 	width: 100%;
 }
+.btn--danger {
+	background: color-mix(in srgb, var(--bad) 15%, transparent);
+	color: var(--bad);
+}
 .btn:disabled {
-	opacity: 0.5;
+	opacity: 0.4;
 	cursor: not-allowed;
 }
 .btn-row {
@@ -294,26 +432,55 @@ body.is-subpage .app {
 	gap: 6px;
 }
 .field > label {
-	font-size: 0.85rem;
+	font-size: 13px;
+	line-height: 18px;
 	color: var(--muted);
-	font-weight: 600;
+	text-transform: uppercase;
+	margin: 0 16px;
 }
 .field input,
 .field select,
-.field textarea {
+.field textarea,
+.ech-date {
+	appearance: none;
+	-webkit-appearance: none;
 	background: var(--surface);
-	border: 1px solid var(--border);
-	border-radius: 12px;
+	border: 0;
+	border-radius: var(--radius);
 	color: var(--text);
-	padding: 12px;
-	font-size: 1rem;
-	font-family: inherit;
+	padding: 11px 16px;
+	min-height: 44px;
+	font: inherit;
+	font-size: 17px; /* ≥ 16 px: no iOS zoom on focus */
+	width: 100%;
+}
+.field select {
+	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8' fill='none' stroke='%238e8e93' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E");
+	background-repeat: no-repeat;
+	background-position: right 16px center;
+	padding-right: 40px;
+}
+.field input::placeholder,
+.field textarea::placeholder {
+	color: var(--faint);
 }
 .field input:focus,
 .field select:focus,
-.field textarea:focus {
-	outline: 2px solid var(--accent);
-	outline-offset: -1px;
+.field textarea:focus,
+.ech-date:focus {
+	outline: none;
+	box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 60%, transparent);
+}
+.field small[data-echo] {
+	margin: 0 16px;
+	font-size: 13px;
+}
+/* Inputs inside a grouped cell sit flat on the cell. */
+.card .field input,
+.card .field select,
+.card .field textarea,
+.card .ech-date {
+	background: var(--fill);
 }
 .field-row {
 	display: grid;
@@ -321,34 +488,76 @@ body.is-subpage .app {
 	gap: var(--gap);
 }
 
-/* ---- Top bar (sub-pages like Add) ---- */
+/* ---- Navigation bar (sub-pages like Add / Détail) ---- */
 .topbar {
-	display: flex;
+	display: grid;
+	grid-template-columns: 1fr auto 1fr;
 	align-items: center;
 	gap: 8px;
-	padding: calc(var(--safe-top) + 10px) 8px 10px;
+	min-height: calc(var(--safe-top) + 44px);
+	padding: var(--safe-top) 8px 0;
 	position: sticky;
 	top: 0;
-	background: color-mix(in srgb, var(--bg) 88%, transparent);
-	backdrop-filter: blur(8px);
+	background: var(--bar-material);
+	-webkit-backdrop-filter: saturate(180%) blur(20px);
+	backdrop-filter: saturate(180%) blur(20px);
+	border-bottom: var(--hairline) solid var(--border);
 	z-index: 5;
 }
+.topbar > :first-child {
+	justify-self: start;
+}
+.topbar > :last-child {
+	justify-self: end;
+}
+.topbar__title {
+	font-size: 17px;
+	font-weight: 600;
+	text-align: center;
+}
+.topbar__spacer {
+	display: none;
+}
+/* Bar buttons are plain text in the accent colour. */
+.topbar .btn {
+	background: none;
+	color: var(--accent);
+	padding: 11px 8px;
+	font-weight: 400;
+}
+.topbar .btn--primary {
+	font-weight: 600;
+}
 .iconbtn {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
 	border: 0;
 	background: transparent;
-	color: var(--text);
-	font-size: 1.4rem;
-	padding: 6px 10px;
+	color: var(--accent);
+	font: inherit;
+	font-size: 17px;
+	min-height: 44px;
+	padding: 0 8px;
 	cursor: pointer;
 	border-radius: 10px;
 	text-decoration: none;
+	user-select: none;
+	-webkit-user-select: none;
 }
-.topbar__title {
-	font-size: 1.1rem;
-	font-weight: 700;
+.iconbtn:active {
+	opacity: 0.4;
 }
-.topbar__spacer {
-	flex: 1;
+/* Back chevron drawn in CSS, followed by the label text. */
+.iconbtn--back::before {
+	content: '';
+	width: 11px;
+	height: 11px;
+	border-left: 2.5px solid currentColor;
+	border-bottom: 2.5px solid currentColor;
+	border-radius: 1px;
+	transform: rotate(45deg);
+	margin: 0 2px 0 4px;
 }
 
 /* ---- Bottom tab bar ---- */
@@ -362,30 +571,43 @@ body.is-subpage .app {
 	display: grid;
 	grid-auto-flow: column;
 	grid-auto-columns: 1fr;
-	background: color-mix(in srgb, var(--surface) 92%, transparent);
-	backdrop-filter: blur(12px);
-	border-top: 1px solid var(--border);
+	background: var(--bar-material);
+	-webkit-backdrop-filter: saturate(180%) blur(20px);
+	backdrop-filter: saturate(180%) blur(20px);
+	border-top: var(--hairline) solid var(--border);
 	z-index: 10;
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+	.tabbar,
+	.topbar {
+		background: var(--surface);
+	}
 }
 .tab {
 	border: 0;
 	background: transparent;
-	color: var(--muted);
+	color: #8e8e93; /* systemGray */
 	display: flex;
 	flex-direction: column;
 	align-items: center;
 	justify-content: center;
 	gap: 2px;
-	font-size: 0.62rem;
-	font-weight: 600;
+	font-size: 10px;
+	line-height: 12px;
+	font-weight: 500;
+	letter-spacing: 0.01em;
 	cursor: pointer;
 	text-decoration: none;
 	white-space: nowrap;
 	min-width: 0;
+	user-select: none;
+	-webkit-user-select: none;
+	-webkit-touch-callout: none;
 }
 .tab__icon {
-	font-size: 1.25rem;
-	line-height: 1;
+	width: 26px;
+	height: 26px;
+	display: block;
 }
 .tab[aria-current='page'] {
 	color: var(--accent);
@@ -402,12 +624,17 @@ body.is-subpage .app {
 	border: 0;
 	background: var(--accent);
 	color: var(--accent-ink);
-	font-size: 1.8rem;
-	font-weight: 700;
+	font-size: 32px;
+	font-weight: 300;
 	line-height: 1;
-	box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+	box-shadow: 0 4px 14px rgba(0, 0, 0, 0.22);
 	cursor: pointer;
 	z-index: 9;
+	transition: transform 0.2s ease-out;
+}
+.fab:active {
+	transform: scale(0.92);
+	transition: none;
 }
 .fab[hidden] {
 	display: none;
@@ -421,24 +648,33 @@ body.is-subpage .app {
 .table {
 	width: 100%;
 	border-collapse: collapse;
-	font-size: 0.85rem;
+	font-size: 15px;
+	line-height: 20px;
 	font-variant-numeric: tabular-nums;
 	white-space: nowrap;
 }
 .table th,
 .table td {
-	padding: 8px 10px;
+	padding: 10px 12px;
 	text-align: right;
-	border-bottom: 1px solid var(--border);
+	border-bottom: var(--hairline) solid var(--border);
 }
 .table th:first-child {
 	text-align: left;
 	position: sticky;
 	left: 0;
 	background: var(--surface);
+	padding-left: 16px;
+}
+.table td:last-child {
+	padding-right: 16px;
 }
 .table thead th {
 	color: var(--muted);
+	font-size: 13px;
+	font-weight: 400;
+}
+.table tbody th {
 	font-weight: 600;
 }
 .table tbody tr:last-child > * {
@@ -461,6 +697,11 @@ button.bar {
 	color: inherit;
 	font: inherit;
 	cursor: pointer;
+	user-select: none;
+	-webkit-user-select: none;
+}
+button.bar:active .bar__fill {
+	opacity: 0.6;
 }
 button.bar[aria-pressed='true'] .bar__fill {
 	background: var(--warn);
@@ -479,9 +720,18 @@ button.bar[aria-pressed='true'] .bar__fill {
 	color: var(--warn);
 }
 .stat--focus {
-	border-color: var(--accent);
+	background: color-mix(in srgb, var(--accent) 14%, var(--surface));
 	margin-bottom: var(--gap);
 }
-.recap {
-	border-color: var(--warn);
+.stat--focus .stat__value {
+	color: var(--accent);
+}
+.recap .view__head {
+	align-items: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	* {
+		transition: none !important;
+	}
 }

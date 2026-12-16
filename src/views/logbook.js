@@ -69,12 +69,9 @@ export function render() {
 			</button>
 		</div>
 
-		<div class="chips" id="lb-filters">
+		<div class="segmented" id="lb-filters">
 			${FILTERS.map(
-				(f) =>
-					`<button class="chip" data-filter="${f.key}" style="cursor:pointer">
-						<span class="dot ${f.key === filter ? 'dot--good' : ''}"></span>${f.label}
-					</button>`
+				(f) => `<button type="button" data-filter="${f.key}" aria-selected="${f.key === filter}">${f.label}</button>`
 			).join('')}
 		</div>
 
@@ -106,8 +103,7 @@ export function mount(root) {
 		const btn = e.target.closest('[data-filter]');
 		if (!btn) return;
 		filter = btn.getAttribute('data-filter');
-		for (const b of root.querySelectorAll('#lb-filters .dot')) b.classList.remove('dot--good');
-		btn.querySelector('.dot')?.classList.add('dot--good');
+		for (const b of root.querySelectorAll('#lb-filters button')) b.setAttribute('aria-selected', String(b === btn));
 		refresh();
 	});
 }
