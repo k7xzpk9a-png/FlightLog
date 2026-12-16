@@ -13,6 +13,7 @@ export const HOUR_FIELDS = [
 	{ key: 'hoursNight', label: 'Nuit' },
 	{ key: 'hoursSil', label: 'Sil' },
 	{ key: 'hoursIFR', label: 'IFR' },
+	{ key: 'hoursVTN', label: 'VTN' },
 	{ key: 'hoursMEDay', label: 'ME Jour' },
 	{ key: 'hoursMENight', label: 'ME Nuit' }
 ];
@@ -28,7 +29,31 @@ export const COUNT_FIELDS = [
 ];
 
 // Common machine types and crew roles (from the source `Données` lookups).
-export const MACHINES = ['EC120', 'AS555 Fennec', 'AS532 Puma', 'EC225 / H225', 'NH90', 'CH47'];
+export const MACHINES = ['EC120', 'AS555 Fennec', 'AS532 Puma', 'EC225/H225', 'NH90', 'CH47'];
+
+// Aliases of the same airframe type → canonical name (stored form). Keys are
+// compared upper-cased with spaces removed.
+const MACHINE_ALIASES = {
+	EC225: 'EC225/H225',
+	H225: 'EC225/H225',
+	'EC225/H225': 'EC225/H225',
+	AS555: 'AS555 Fennec',
+	AS555FENNEC: 'AS555 Fennec',
+	AS532: 'AS532 Puma',
+	AS532PUMA: 'AS532 Puma'
+};
+
+/** Canonical machine type name (e.g. "EC 225" → "EC225/H225"); others unchanged. */
+export function canonicalMachine(t) {
+	const s = String(t ?? '').trim();
+	return MACHINE_ALIASES[s.toUpperCase().replace(/\s+/g, '')] || s;
+}
+
+/** Local-time YYYY-MM-DD (toISOString() is UTC and shifts days/months in France). */
+export function localIso(d = new Date()) {
+	const p = (n) => String(n).padStart(2, '0');
+	return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
 export const ROLES = ['PIL', 'EP', 'PCE', 'APE', 'OBS', 'ME', 'VIG', 'MOS1'];
 
 // Roles flown as the operating pilot (PIL = pilote, EP = élève pilote). Every
@@ -45,7 +70,7 @@ export function isPilotFlight(f) {
 export function newFlight() {
 	const f = {
 		id: '',
-		date: new Date().toISOString().slice(0, 10),
+		date: localIso(),
 		kind: 'vol', // 'vol' | 'simu'
 		mission: '',
 		machineType: '',
@@ -70,30 +95,55 @@ export function flightTotalHours(f) {
 
 /** Aggregate totals across a list of flights. */
 export function computeTotals(flights) {
-	const t = { count: 0, vols: 0, simus: 0, hoursDay: 0, hoursNight: 0, hoursIFR: 0, total: 0 };
+	const t = { count: 0, vols: 0, simus: 0, total: 0, max: 0 };
+	for (const { key } of HOUR_FIELDS) t[key] = 0;
 	for (const f of flights) {
 		t.count++;
 		if (f.kind === 'simu') t.simus++;
 		else t.vols++;
-		t.hoursDay += num(f.hoursDay);
-		t.hoursNight += num(f.hoursNight);
-		t.hoursIFR += num(f.hoursIFR);
+		for (const { key } of HOUR_FIELDS) t[key] += num(f[key]);
+		t.max = Math.max(t.max, flightTotalHours(f));
 	}
 	t.total = t.hoursDay + t.hoursNight;
 	return t;
 }
 
-/** Breakdown of hours + flight count per machine type, sorted by hours desc. */
-export function computeByMachine(flights) {
+/**
+ * Group flights by keyFn(f) → [{ key, count, total, <every HOUR_FIELD> }],
+ * sorted by total desc. Used for the Bilans breakdowns (machine, role, year).
+ */
+export function sumBy(flights, keyFn) {
 	const map = new Map();
 	for (const f of flights) {
-		const key = f.machineType || '—';
-		const e = map.get(key) || { machine: key, hours: 0, count: 0 };
-		e.hours += flightTotalHours(f);
+		const key = keyFn(f) || '—';
+		let e = map.get(key);
+		if (!e) {
+			e = { key, count: 0, total: 0 };
+			for (const { key: k } of HOUR_FIELDS) e[k] = 0;
+			map.set(key, e);
+		}
 		e.count++;
-		map.set(key, e);
+		e.total += flightTotalHours(f);
+		for (const { key: k } of HOUR_FIELDS) e[k] += num(f[k]);
 	}
-	return [...map.values()].sort((a, b) => b.hours - a.hours);
+	return [...map.values()].sort((a, b) => b.total - a.total);
+}
+
+/**
+ * Career hour milestones: date each step was crossed (cumulative Jour+Nuit,
+ * flights in date order), and the next step with hours remaining.
+ */
+export function computeMilestones(flights, steps = [100, 250, 500, 750, 1000, 1500, 2000, 2500, 3000, 4000, 5000]) {
+	const sorted = [...flights].sort((a, b) => ((a.date || '') < (b.date || '') ? -1 : a.date > b.date ? 1 : 0));
+	const reached = [];
+	let cum = 0;
+	let i = 0;
+	for (const f of sorted) {
+		cum += flightTotalHours(f);
+		while (i < steps.length && cum >= steps[i] - 1e-9) reached.push({ hours: steps[i++], date: f.date });
+	}
+	const next = i < steps.length ? { hours: steps[i], remaining: steps[i] - cum } : null;
+	return { reached, next };
 }
 
 /** Monthly hours for the last `months` months (oldest→newest), for a sparkline. */
@@ -101,7 +151,7 @@ export function computeMonthly(flights, months = 12, today = new Date()) {
 	const out = [];
 	for (let i = months - 1; i >= 0; i--) {
 		const d = new Date(today.getFullYear(), today.getMonth() - i, 1);
-		const ym = d.toISOString().slice(0, 7);
+		const ym = localIso(d).slice(0, 7);
 		out.push({ ym, label: d.toLocaleDateString('fr-FR', { month: 'short' }), hours: 0 });
 	}
 	const idx = new Map(out.map((o, i) => [o.ym, i]));
@@ -175,7 +225,7 @@ export function computeTrend(flights, period, today = new Date()) {
 	const out = [];
 	for (let i = 11; i >= 0; i--) {
 		const d = new Date(today.getFullYear(), today.getMonth() - i, 1);
-		const ym = d.toISOString().slice(0, 7);
+		const ym = localIso(d).slice(0, 7);
 		out.push({ ym, label: d.toLocaleDateString('fr-FR', { month: 'short' }), hours: 0, hoursDay: 0, hoursNight: 0 });
 	}
 	const idx = new Map(out.map((o, i) => [o.ym, i]));
@@ -186,13 +236,13 @@ export function computeTrend(flights, period, today = new Date()) {
 /** Filter flights by period key: 'mois' | 'annee' | '12dm' | 'carriere'. */
 export function filterByPeriod(flights, period, today = new Date()) {
 	if (period === 'carriere') return flights;
-	const iso = today.toISOString();
+	const iso = localIso(today);
 	if (period === 'mois') return flights.filter((f) => (f.date || '').slice(0, 7) === iso.slice(0, 7));
 	if (period === 'annee') return flights.filter((f) => (f.date || '').slice(0, 4) === iso.slice(0, 4));
 	if (period === '12dm') {
 		const c = new Date(today);
 		c.setMonth(c.getMonth() - 12);
-		const cutoff = c.toISOString().slice(0, 10);
+		const cutoff = localIso(c);
 		return flights.filter((f) => (f.date || '') >= cutoff);
 	}
 	return flights;
@@ -209,6 +259,12 @@ export function lastFlight(flights) {
 /** Coerce a possibly-string/empty value to a number. */
 export function num(v) {
 	if (v === '' || v == null) return 0;
+	// "1:30" / "1h30" / "1 h 30" → 1.5 (minutes must be < 60).
+	const hm = typeof v === 'string' && v.trim().match(/^(\d+)\s*[:h]\s*(\d{1,2})?$/i);
+	if (hm) {
+		const m = Number(hm[2] || 0);
+		return m < 60 ? Number(hm[1]) + m / 60 : 0;
+	}
 	const n = typeof v === 'number' ? v : parseFloat(String(v).replace(',', '.'));
 	return Number.isFinite(n) ? n : 0;
 }
@@ -278,7 +334,7 @@ export function lastFlightDateForField(flights, field) {
 function addDays(iso, days) {
 	const d = new Date(iso + 'T00:00:00');
 	d.setDate(d.getDate() + days);
-	return d.toISOString().slice(0, 10);
+	return localIso(d);
 }
 
 function daysBetween(aIso, bIso) {
@@ -296,7 +352,7 @@ export function computeEcheance(def, flights, store, today = new Date(), key = d
 	const refDate = def.kind === 'auto' ? lastFlightDateForField(flights, def.field) : (store?.[key] || '');
 	if (!refDate) return { refDate: '', expiry: '', daysLeft: NaN, status: 'none' };
 	const expiry = addDays(refDate, def.validityDays);
-	const daysLeft = daysBetween(today.toISOString().slice(0, 10), expiry);
+	const daysLeft = daysBetween(localIso(today), expiry);
 	let status = 'ok';
 	if (daysLeft < 0) status = 'expired';
 	else if (daysLeft <= def.alertDays) status = 'alert';

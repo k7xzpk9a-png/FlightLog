@@ -1,9 +1,8 @@
 // Nouveau / Modifier un vol — fast-entry form. Edit mode via #/add?id=…
 import { addFlight, updateFlight, getFlights } from '../state.js';
-import { newFlight, num, HOUR_FIELDS, COUNT_FIELDS, MACHINES, ROLES } from '../model.js';
+import { newFlight, num, fmtHours, lastFlight, localIso, HOUR_FIELDS, COUNT_FIELDS, MACHINES, ROLES } from '../model.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const todayIso = new Date().toISOString().slice(0, 10);
 
 function editId() {
 	return new URLSearchParams(location.hash.split('?')[1] || '').get('id');
@@ -13,6 +12,7 @@ const numField = (f) =>
 	`<div class="field">
 		<label for="fld-${f.key}">${f.label}</label>
 		<input id="fld-${f.key}" inputmode="decimal" placeholder="0" />
+		${f.key.startsWith('hours') ? `<small class="view__subtitle" data-echo="${f.key}"></small>` : ''}
 	</div>`;
 
 const mainHours = HOUR_FIELDS.filter((f) => f.key === 'hoursDay' || f.key === 'hoursNight');
@@ -28,6 +28,7 @@ const rows = (fields) => {
 
 export function render() {
 	const editing = !!editId();
+	const todayIso = localIso();
 	return `
 	<header class="topbar">
 		<a class="iconbtn" href="#/" aria-label="Annuler">‹</a>
@@ -86,7 +87,7 @@ export function render() {
 		<p class="section-label">Heures</p>
 		${rows(mainHours)}
 		<details class="card" style="padding:12px 16px">
-			<summary class="view__subtitle">Autres heures (Sil, IFR, ME…)</summary>
+			<summary class="view__subtitle">Autres heures (Sil, IFR, VTN, ME…)</summary>
 			<div style="margin-top:12px">${rows(moreHours)}</div>
 		</details>
 
@@ -141,7 +142,28 @@ export function mount(root) {
 			setSelect(root.querySelector('#fld-role'), f.role);
 			for (const { key } of [...HOUR_FIELDS, ...COUNT_FIELDS]) if (num(f[key])) setText(key, f[key]);
 		}
+	} else {
+		// New flight: prefill machine, n° and role from the last logged flight.
+		const last = lastFlight(getFlights());
+		if (last) {
+			setSelect(root.querySelector('#fld-machineType'), last.machineType);
+			setText('machineNumber', last.machineNumber);
+			setSelect(root.querySelector('#fld-role'), last.role);
+		}
 	}
+
+	// Live "1 h 30" echo under each hour field, so 1.3 vs 1:30 is unambiguous.
+	const echo = (input) => {
+		const out = root.querySelector(`[data-echo="${input.id.slice(4)}"]`);
+		if (out) out.textContent = input.value.trim() ? fmtHours(num(input.value)) : '';
+	};
+	for (const { key } of HOUR_FIELDS) {
+		const input = root.querySelector('#fld-' + key);
+		if (input) echo(input);
+	}
+	root.addEventListener('input', (e) => {
+		if (e.target.matches?.('input[id^="fld-hours"]')) echo(e.target);
+	});
 
 	root.querySelector('#kind-seg')?.addEventListener('click', (e) => {
 		const btn = e.target.closest('button[data-kind]');
@@ -152,10 +174,13 @@ export function mount(root) {
 
 	const val = (k) => (root.querySelector('#fld-' + k)?.value || '').trim();
 
+	let saving = false;
 	async function save() {
+		if (saving) return; // double-tap guard
+		saving = true;
 		const base = id ? getFlights().find((x) => x.id === id) || newFlight() : newFlight();
 		const f = { ...base };
-		f.date = val('date') || todayIso;
+		f.date = val('date') || localIso();
 		f.kind = kind;
 		f.machineType = val('machineType');
 		f.machineNumber = val('machineNumber');
@@ -172,10 +197,11 @@ export function mount(root) {
 				await updateFlight(id, f);
 				location.hash = '#/flight?id=' + encodeURIComponent(id);
 			} else {
-				await addFlight(f);
-				location.hash = '#/logbook';
+				const r = await addFlight(f);
+				location.hash = '#/flight?id=' + encodeURIComponent(r.id);
 			}
 		} catch (err) {
+			saving = false;
 			if (msg) msg.textContent = 'Erreur lors de l’enregistrement : ' + err.message;
 		}
 	}

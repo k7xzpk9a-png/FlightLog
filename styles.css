@@ -411,3 +411,42 @@ body.is-subpage .app {
 .fab[hidden] {
 	display: none;
 }
+
+/* ---- Breakdown tables (Bilans) — scroll sideways on narrow phones ---- */
+.table-wrap {
+	padding: 0;
+	overflow-x: auto;
+}
+.table {
+	width: 100%;
+	border-collapse: collapse;
+	font-size: 0.85rem;
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+.table th,
+.table td {
+	padding: 8px 10px;
+	text-align: right;
+	border-bottom: 1px solid var(--border);
+}
+.table th:first-child {
+	text-align: left;
+	position: sticky;
+	left: 0;
+	background: var(--surface);
+}
+.table thead th {
+	color: var(--muted);
+	font-weight: 600;
+}
+.table tbody tr:last-child > * {
+	border-bottom: 0;
+}
+
+/* Tap targets ≥ 44 px on phone controls. */
+.segmented button,
+.iconbtn,
+button.chip {
+	min-height: 44px;
+}

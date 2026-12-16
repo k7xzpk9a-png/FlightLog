@@ -3,7 +3,7 @@
 // observable.
 
 import { readLogbook, writeLogbook } from './db.js';
-import { isPilotFlight } from './model.js';
+import { isPilotFlight, canonicalMachine } from './model.js';
 
 const SCHEMA_VERSION = 2;
 
@@ -45,10 +45,27 @@ export function getVisibleFlights() {
 	return pilotOnly ? logbook.flights.filter(isPilotFlight) : logbook.flights;
 }
 
+// Rename machine-type aliases (e.g. "EC225" → "EC225/H225") on every flight and
+// on per-machine PU keys, keeping the later date on collision. Idempotent; the
+// result is written back on the next persist().
+function normalizeMachines(lb) {
+	for (const f of lb.flights) if (f.machineType) f.machineType = canonicalMachine(f.machineType);
+	const ech = lb.echeances || {};
+	for (const k of Object.keys(ech)) {
+		const [id, machine] = k.split('::');
+		if (machine == null) continue;
+		const nk = `${id}::${canonicalMachine(machine)}`;
+		if (nk === k) continue;
+		if (!ech[nk] || ech[k] > ech[nk]) ech[nk] = ech[k];
+		delete ech[k];
+	}
+}
+
 export async function initState() {
 	const stored = await readLogbook();
 	if (stored && Array.isArray(stored.flights)) logbook = stored;
 	if (!logbook.echeances) logbook.echeances = {};
+	normalizeMachines(logbook);
 }
 
 export function getLogbook() {
@@ -91,7 +108,7 @@ function uid() {
 }
 
 export async function addFlight(flight) {
-	const record = { ...flight, id: uid(), createdAt: Date.now() };
+	const record = { ...flight, machineType: canonicalMachine(flight.machineType), id: uid(), createdAt: Date.now() };
 	logbook.flights.push(record);
 	await persist();
 	return record;
@@ -101,6 +118,7 @@ export async function updateFlight(id, patch) {
 	const f = logbook.flights.find((x) => x.id === id);
 	if (!f) return;
 	Object.assign(f, patch);
+	f.machineType = canonicalMachine(f.machineType);
 	await persist();
 }
 
@@ -124,6 +142,7 @@ export async function importJSON(text) {
 		echeances: parsed.echeances || {},
 		updatedAt: Date.now()
 	};
+	normalizeMachines(logbook);
 	await writeLogbook(logbook);
 	emit();
 	return logbook.flights.length;
